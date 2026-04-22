@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Agents Self-Study Dashboard V2</title>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  :root {
+    --bg: #f5f6fa;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --text-mid: #4b5563;
+    --text-light: #6b7280;
+    --border: #e5e7eb;
+    --primary: #6366f1;
+    --primary-light: #e0e7ff;
+    --green: #10b981;
+    --green-light: #d1fae5;
+    --orange: #f59e0b;
+    --orange-light: #fef3c7;
+    --red: #ef4444;
+    --red-light: #fee2e2;
+    --blue: #3b82f6;
+    --blue-light: #dbeafe;
+    --purple: #8b5cf6;
+    --purple-light: #ede9fe;
+    --pink: #ec4899;
+    --pink-light: #fce7f3;
+    --teal: #14b8a6;
+    --teal-light: #ccfbf1;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.08);
+    --radius: 12px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif; background:var(--bg); color:var(--text); line-height:1.7; font-size:15px; }
+  .app { display:flex; min-height:100vh; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar { width:280px; background:var(--card); border-right:1px solid var(--border); position:fixed; top:0; left:0; height:100vh; overflow-y:auto; z-index:100; padding:20px 14px; }
+  .sidebar-hdr { padding:0 8px 16px; border-bottom:1px solid var(--border); margin-bottom:14px; }
+  .sidebar-hdr h1 { font-size:17px; font-weight:800; background:linear-gradient(135deg,var(--primary),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+  .sidebar-hdr p { font-size:11px; color:var(--text-light); margin-top:2px; }
+
+  .overall-prog { padding:14px; background:linear-gradient(135deg,var(--primary-light),var(--purple-light)); border-radius:var(--radius); margin-bottom:14px; }
+  .overall-prog .lbl { font-size:11px; font-weight:600; color:var(--primary); display:flex; justify-content:space-between; margin-bottom:6px; }
+  .prog-bar { height:7px; background:rgba(255,255,255,.7); border-radius:4px; overflow:hidden; }
+  .prog-fill { height:100%; border-radius:4px; transition:width .5s; }
+  .prog-fill-purple { background:linear-gradient(90deg,var(--primary),var(--purple)); }
+  .prog-fill-orange { background:linear-gradient(90deg,var(--orange),#d97706); }
+  .prog-fill-green { background:linear-gradient(90deg,var(--green),#059669); }
+
+  /* Sprint button */
+  .sprint-btn { display:flex; align-items:center; padding:10px 12px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; gap:8px; margin-bottom:14px; background:linear-gradient(135deg,#fef3c7,#fde68a); border:2px solid var(--orange); color:#92400e; transition:all .15s; }
+  .sprint-btn:hover { box-shadow:0 2px 8px rgba(245,158,11,.3); }
+  .sprint-btn.active { background:linear-gradient(135deg,var(--orange),#d97706); color:#fff; border-color:#b45309; }
+
+  /* Radar button */
+  .radar-btn { display:flex; align-items:center; padding:10px 12px; border-radius:10px; cursor:pointer; font-size:13px; font-weight:600; gap:8px; margin-bottom:14px; background:linear-gradient(135deg,var(--purple-light),var(--pink-light)); border:2px solid var(--purple); color:#5b21b6; transition:all .15s; }
+  .radar-btn:hover { box-shadow:0 2px 8px rgba(139,92,246,.3); }
+  .radar-btn.active { background:linear-gradient(135deg,var(--purple),#7c3aed); color:#fff; border-color:#6d28d9; }
+
+  .nav-sec-title { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--text-light); padding:0 8px; margin-bottom:6px; }
+  .nav-item { display:flex; align-items:center; padding:8px 10px; border-radius:8px; cursor:pointer; font-size:12.5px; font-weight:500; gap:8px; margin-bottom:2px; transition:all .12s; }
+  .nav-item:hover { background:var(--bg); }
+  .nav-item.active { background:var(--primary-light); color:var(--primary); font-weight:600; }
+  .nav-badge { width:26px; height:26px; border-radius:7px; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; flex-shrink:0; }
+  .nav-pct { margin-left:auto; font-size:10px; color:var(--text-light); }
+  .nav-item.active .nav-pct { color:var(--primary); }
+
+  .reset-btn { margin-top:10px; padding:7px; font-size:11px; font-weight:500; border:1px solid var(--border); border-radius:8px; background:var(--card); cursor:pointer; color:var(--text-light); width:100%; transition:all .15s; }
+  .reset-btn:hover { border-color:var(--red); color:var(--red); }
+
+  /* ===== MAIN ===== */
+  .main { margin-left:280px; flex:1; padding:28px 36px; max-width:920px; }
+
+  /* Week header */
+  .wk-hdr { margin-bottom:24px; }
+  .wk-hdr .phase-tag { display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:3px 10px; border-radius:16px; margin-bottom:10px; }
+  .wk-hdr h2 { font-size:26px; font-weight:800; margin-bottom:6px; }
+  .wk-hdr .goal { font-size:14px; color:var(--text-mid); max-width:640px; }
+
+  /* Stats row */
+  .stats { display:flex; gap:12px; margin-bottom:24px; }
+  .stat { flex:1; padding:14px 16px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); }
+  .stat-icon { width:32px; height:32px; border-radius:8px; display:flex; align-items:center; justify-content:center; margin-bottom:8px; font-size:14px; }
+  .stat-val { font-size:18px; font-weight:700; }
+  .stat-lbl { font-size:11px; color:var(--text-light); }
+
+  /* Bridge box */
+  .bridge { background:linear-gradient(135deg,#eff6ff,#dbeafe); border:1px solid #93c5fd; border-left:4px solid var(--blue); border-radius:var(--radius); padding:16px 20px; margin-bottom:24px; }
+  .bridge-title { font-size:12px; font-weight:700; color:var(--blue); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px; display:flex; align-items:center; gap:6px; }
+  .bridge p { font-size:13.5px; color:#1e40af; line-height:1.7; }
+
+  /* Stage card */
+  .stage { margin-bottom:16px; }
+  .stage-card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); overflow:hidden; transition:box-shadow .2s; }
+  .stage-card:hover { box-shadow:var(--shadow-md); }
+  .stage-hdr { display:flex; align-items:center; padding:14px 18px; cursor:pointer; gap:10px; user-select:none; }
+  .stage-hdr:hover { background:#fafbfc; }
+  .stage-num { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; flex-shrink:0; }
+  .stage-hdr h3 { font-size:14px; font-weight:600; flex:1; }
+  .stage-time { font-size:11px; color:var(--text-light); display:flex; align-items:center; gap:4px; }
+  .stage-count { font-size:11px; color:var(--text-light); background:var(--bg); padding:2px 8px; border-radius:10px; }
+  .stage-chev { color:var(--text-light); font-size:11px; transition:transform .2s; }
+  .stage-chev.open { transform:rotate(180deg); }
+  .stage-body { padding:0 18px 16px; display:none; }
+  .stage-body.open { display:block; }
+
+  /* Resource item */
+  .res { display:flex; align-items:flex-start; padding:10px 0; border-bottom:1px solid #f3f4f6; gap:10px; }
+  .res:last-child { border-bottom:none; }
+
+  /* Two-state checkbox: click = consumed (gray check), click again = mastered (green star), click again = reset */
+  .res-check { width:22px; height:22px; border:2px solid var(--border); border-radius:6px; flex-shrink:0; cursor:pointer; position:relative; margin-top:1px; transition:all .15s; display:flex; align-items:center; justify-content:center; font-size:11px; color:transparent; user-select:none; }
+  .res-check.consumed { background:#e5e7eb; border-color:#d1d5db; color:#6b7280; }
+  .res-check.mastered { background:var(--green); border-color:var(--green); color:#fff; }
+  .res-check.consumed::after { content:'✓'; }
+  .res-check.mastered::after { content:'★'; }
+
+  .res-text { flex:1; }
+  .res-title { font-size:13.5px; font-weight:500; margin-bottom:1px; }
+  .res-title a { color:var(--text); text-decoration:none; border-bottom:1px dashed var(--border); }
+  .res-title a:hover { color:var(--primary); border-color:var(--primary); }
+  .res-desc { font-size:12px; color:var(--text-light); line-height:1.5; }
+  .res-text.done .res-title { text-decoration:line-through; color:var(--text-light); }
+
+  /* Priority badge */
+  .pri { display:inline-block; font-size:9px; font-weight:700; padding:2px 6px; border-radius:8px; text-transform:uppercase; letter-spacing:.03em; margin-right:4px; vertical-align:middle; }
+  .pri-req { background:var(--orange-light); color:#b45309; }
+  .pri-rec { background:var(--blue-light); color:var(--blue); }
+  .pri-deep { background:#f3f4f6; color:#6b7280; }
+
+  /* Reading depth badge */
+  .rdepth { display:inline-block; font-size:9px; font-weight:600; padding:2px 6px; border-radius:8px; margin-left:4px; vertical-align:middle; }
+  .rdepth-skim { background:#fef3c7; color:#92400e; }
+  .rdepth-study { background:var(--blue-light); color:var(--blue); }
+  .rdepth-impl { background:var(--purple-light); color:var(--purple); }
+
+  /* Type badge */
+  .typ { display:inline-block; font-size:9px; font-weight:600; padding:2px 7px; border-radius:8px; text-transform:uppercase; letter-spacing:.02em; flex-shrink:0; margin-top:2px; }
+  .typ-paper { background:var(--blue-light); color:var(--blue); }
+  .typ-video { background:var(--red-light); color:var(--red); }
+  .typ-tutorial { background:var(--green-light); color:var(--green); }
+  .typ-blog { background:var(--orange-light); color:var(--orange); }
+  .typ-tool { background:var(--purple-light); color:var(--purple); }
+  .typ-book { background:var(--teal-light); color:var(--teal); }
+  .typ-exercise { background:var(--pink-light); color:var(--pink); }
+  .typ-slides { background:#f3f4f6; color:#6b7280; }
+
+  /* Reflect section */
+  .reflect-card { background:linear-gradient(135deg,#faf5ff,#ede9fe); border:1px solid #c4b5fd; border-radius:var(--radius); padding:20px; margin-top:20px; }
+  .reflect-title { font-size:13px; font-weight:700; color:var(--purple); margin-bottom:12px; display:flex; align-items:center; gap:6px; }
+  .reflect-q { font-size:13px; color:#5b21b6; padding:8px 0; border-bottom:1px solid #ddd6fe; line-height:1.6; }
+  .reflect-q:last-child { border-bottom:none; }
+  .reflect-q i { color:var(--purple); margin-right:6px; font-size:11px; }
+
+  /* Concepts */
+  .concepts { display:flex; flex-wrap:wrap; gap:5px; margin-top:16px; }
+  .chip { font-size:11px; font-weight:500; padding:3px 10px; border-radius:14px; background:var(--bg); color:var(--text-light); border:1px solid var(--border); }
+
+  /* Legend */
+  .legend { display:flex; flex-wrap:wrap; gap:12px; padding:12px 16px; background:var(--card); border:1px solid var(--border); border-radius:var(--radius); margin-bottom:24px; font-size:11px; color:var(--text-light); }
+  .legend-item { display:flex; align-items:center; gap:4px; }
+
+  /* Skill Radar */
+  .radar-container { text-align:center; padding:20px; }
+  .radar-svg { max-width:420px; margin:0 auto; }
+  .radar-dim-label { font-size:11px; font-weight:600; fill:var(--text-mid); }
+  .radar-dim-val { font-size:10px; font-weight:500; fill:var(--text-light); }
+
+  /* Sprint styles */
+  .sprint-banner { background:linear-gradient(135deg,#fffbeb,#fef3c7); border:2px solid var(--orange); border-radius:var(--radius); padding:22px; margin-bottom:24px; }
+  .sprint-banner h2 { font-size:22px; font-weight:800; color:#92400e; margin-bottom:4px; }
+  .sprint-banner .sub { font-size:13px; color:#a16207; margin-bottom:14px; }
+  .sprint-banner .ctx { font-size:12.5px; color:#78350f; background:rgba(255,255,255,.6); padding:10px 14px; border-radius:8px; line-height:1.7; }
+  .sprint-step { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); margin-bottom:14px; overflow:hidden; }
+  .sprint-step-hdr { display:flex; align-items:center; padding:14px 18px; gap:12px; border-bottom:1px solid var(--border); }
+  .sprint-step-num { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:800; flex-shrink:0; }
+  .sprint-step-meta h3 { font-size:14px; font-weight:600; }
+  .sprint-step-meta .tm { font-size:11px; color:var(--text-light); }
+  .sprint-step-meta .src { font-size:10px; padding:2px 7px; border-radius:8px; background:var(--bg); color:var(--text-light); display:inline-block; margin-top:3px; }
+  .sprint-step-body { padding:14px 18px; }
+  .sprint-step-body p { font-size:13px; color:var(--text-mid); margin-bottom:8px; line-height:1.7; }
+  .sprint-focus { font-size:12px; font-weight:600; color:var(--primary); background:var(--primary-light); padding:8px 12px; border-radius:8px; margin-top:6px; }
+  .sprint-step-body a { color:var(--primary); text-decoration:none; font-weight:500; }
+  .sprint-check { display:flex; align-items:center; gap:10px; padding:10px 18px; background:var(--bg); font-size:12px; font-weight:500; cursor:pointer; }
+  .sprint-check:hover { background:#eef0f4; }
+
+  .sprint-prog { margin-top:16px; padding:14px 18px; background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); border:1px solid var(--border); }
+  .sprint-prog .lbl { display:flex; justify-content:space-between; font-size:12px; font-weight:600; margin-bottom:6px; }
+
+  /* Responsive */
+  @media(max-width:768px) {
+    .sidebar { display:none; }
+    .main { margin-left:0; padding:16px; }
+    .stats { flex-direction:column; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+</div>
+<script>
+// ========== SPRINT DATA ==========
+const SPRINT = {
+  title: "1-Hour Sprint",
+  subtitle: "Your first session — designed for strong CS, no ML/RL background",
+  context: "Strategy: top-down learning — architecture first, then fill in details. After this hour you'll have the agent landscape, neural net intuition, RL vocabulary, and industrial grounding.",
+  steps: [
+    { time:"0:00–0:20", min:20, title:"Get the Big Picture", color:"var(--orange)", src:"Week 1 → Learn", wk:"1",si:2,ii:1, url:"https://lilianweng.github.io/posts/2023-06-23-agent/", link:"Open Lilian Weng's Blog", desc:"Skim Lilian Weng's 'LLM Powered Autonomous Agents'. Don't read every word.", focus:"Focus on: the architecture diagram at the top, then sections on Planning, Memory, and Tool Use." },
+    { time:"0:20–0:35", min:15, title:"Visual ML Intuition", color:"var(--red)", src:"Week 0A → Warm Up", wk:"0a",si:0,ii:0, url:"https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi", link:"Watch 3Blue1Brown Video 1", desc:"Watch just the first video of 3B1B Neural Networks (~20 min). You need visual intuition, not math yet.", focus:"Focus on: how layers transform data, what neurons 'see', why deep networks work." },
+    { time:"0:35–0:50", min:15, title:"Learn the RL Vocabulary", color:"var(--blue)", src:"Week 0B → Warm Up", wk:"0b",si:0,ii:0, url:"https://spinningup.openai.com/en/latest/spinningup/rl_intro.html", link:"Read OpenAI Spinning Up", desc:"Read just the 'Key Concepts in RL' page (~10 min). Covers state, action, reward, policy, value function.", focus:"Focus on: the MDP diagram, policy/value definitions, the reward hypothesis." },
+    { time:"0:50–1:00", min:10, title:"See Agents in Practice", color:"var(--green)", src:"Week 6 → Learn", wk:"6",si:2,ii:1, url:"https://www.anthropic.com/research/building-effective-agents", link:"Read Anthropic's Agent Blog", desc:"Skim Anthropic's 'Building Effective Agents'. Bridges theory to industry.", focus:"Focus on: agent patterns (chaining, routing, orchestration) and when to use agents vs simpler approaches." }
+  ]
+};
+
+// ========== SKILL DIMENSIONS ==========
+const SKILL_DIMS = [
+  { id:"ml", label:"ML Foundations", weeks:["0a","0b","0c"] },
+  { id:"rl", label:"RL & Alignment", weeks:["0b","1","2","3","5"] },
+  { id:"llm", label:"LLM Understanding", weeks:["0c","2","4","12"] },
+  { id:"agent", label:"Agent Architecture", weeks:["1","6","7","8"] },
+  { id:"security", label:"Security & Safety", weeks:["6","10","12"] },
+  { id:"impl", label:"Implementation", weeks:["9","8","11"] }
+];
+
+// ========== WEEKS DATA — Learning-Stage Progression ==========
+// Each week: id, phase, phaseLabel, phaseColor, title, goal, timeEstimate, bridge, concepts, reflections, stages[]
+// Each stage: name, icon, color, time, items[]
+// Each item: title, type, priority(req/rec/deep), readDepth(skim/study/impl/null), url, desc
+
+const WEEKS = [
+{
+  id:"0a", phase:"prerequisites", phaseLabel:"Prerequisites", phaseColor:"#f59e0b",
+  title:"Machine Learning Foundations",
+  goal:"Understand supervised learning, loss functions, gradient descent, and neural networks.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You already know algorithms, data structures, and optimization (e.g., binary search finds the minimum of a sorted problem). ML is optimization too — gradient descent finds the minimum of a loss function. Neural nets are just compositions of simple functions, like a pipeline of map/reduce operations." },
+  concepts:["gradient descent","backpropagation","overfitting","cross-entropy loss","softmax","neural networks","loss functions"],
+  reflections:["Can you explain gradient descent to a CS friend without using ML jargon?","What's the relationship between a loss function and an optimization algorithm?","Where did you get stuck — the math, the code, or the intuition?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"30 min", items:[
+      { title:"3Blue1Brown: Neural Networks — Video 1", type:"video", pri:"req", url:"https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi", desc:"Best visual introduction to neural nets. Watch just video 1 first." },
+      { title:"Google ML Crash Course — Intro + Descending into ML", type:"tutorial", pri:"rec", url:"https://developers.google.com/machine-learning/crash-course", desc:"Quick practical overview if you prefer reading to video" }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Implement logistic regression from scratch in NumPy", type:"exercise", pri:"req", desc:"No frameworks — just NumPy. Compute forward pass, loss, and gradient by hand. Struggle is the point." },
+      { title:"PyTorch 60-Minute Blitz (first half)", type:"tutorial", pri:"rec", url:"https://pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html", desc:"Get familiar with tensors and autograd before the theory" }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Andrew Ng's ML Specialization — Course 1, Weeks 1–3", type:"video", pri:"req", url:"https://www.coursera.org/specializations/machine-learning-introduction", desc:"Foundation: regression, classification, gradient descent. Core theory." },
+      { title:"Deep Learning Book — Chapters 5–6", type:"book", pri:"rec", rd:"study", url:"https://www.deeplearningbook.org/", desc:"Goodfellow et al. — ML basics and deep feedforward networks" },
+      { title:"3Blue1Brown: Neural Networks — Videos 2–4", type:"video", pri:"deep", url:"https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi", desc:"Gradient descent, backpropagation visualized" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Train a 2-layer neural network on MNIST in PyTorch", type:"exercise", pri:"req", desc:"Your first real deep learning model. Get >95% accuracy." },
+      { title:"Plot training loss curves with different learning rates", type:"exercise", pri:"rec", desc:"Try lr=0.001, 0.01, 0.1, 1.0. What happens?" },
+      { title:"PyTorch 60-Minute Blitz (second half: training a classifier)", type:"tutorial", pri:"deep", url:"https://pytorch.org/tutorials/beginner/deep_learning_60min_blitz.html", desc:"Complete the official tutorial" }
+    ]}
+  ]
+},
+{
+  id:"0b", phase:"prerequisites", phaseLabel:"Prerequisites", phaseColor:"#f59e0b",
+  title:"Reinforcement Learning Basics",
+  goal:"Understand MDPs, policies, value functions, Q-learning, and policy gradients.",
+  timeEstimate:"7–8 hrs",
+  bridge:{ text:"You know graph search — BFS/DFS explore states to find a goal. RL is like search where you don't have the graph ahead of time. The agent must explore the environment and learn which states are valuable. Q-learning builds a 'cost map' incrementally, like Dijkstra's but you discover edge weights by walking them." },
+  concepts:["MDP","Bellman equation","Q-function","policy gradient","exploration vs exploitation","discount factor","value function","REINFORCE"],
+  reflections:["Can you draw an MDP diagram for a simple real-world problem (e.g., a thermostat)?","What's the tradeoff between exploration and exploitation? Can you give a non-RL analogy?","Which felt more natural to implement — Q-learning or REINFORCE? Why?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"30 min", items:[
+      { title:"OpenAI Spinning Up — Key Concepts in RL", type:"tutorial", pri:"req", url:"https://spinningup.openai.com/en/latest/spinningup/rl_intro.html", desc:"Clearest short introduction to RL vocabulary. Read Part 1 only." },
+      { title:"Install Gymnasium and run CartPole-v1", type:"exercise", pri:"req", url:"https://gymnasium.farama.org/", desc:"Get the RL environment running before studying theory." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Implement tabular Q-learning on FrozenLake from scratch", type:"exercise", pri:"req", desc:"No RL libraries. Write the Q-table update rule yourself. It's okay to peek at pseudocode." },
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"3 hrs", items:[
+      { title:"Sutton & Barto — Chapters 1–6", type:"book", pri:"req", rd:"study", url:"http://incompleteideas.net/book/the-book.html", desc:"The RL bible. Focus on understanding, not memorizing proofs." },
+      { title:"David Silver's RL Course — Lectures 1–5", type:"video", pri:"rec", url:"https://www.youtube.com/playlist?list=PLqYmG7hTraZDM-OYHWgPebj2MfCFzFObQ", desc:"UCL/DeepMind lectures. ~1hr each, watch at 1.5x." },
+      { title:"Sutton & Barto — Chapter 13 (Policy Gradients)", type:"book", pri:"deep", rd:"skim", url:"http://incompleteideas.net/book/the-book.html", desc:"REINFORCE algorithm — needed for Week 2" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Implement REINFORCE (policy gradient) on CartPole", type:"exercise", pri:"req", desc:"Your first policy gradient algorithm." },
+      { title:"Compare Q-learning vs REINFORCE: write a short analysis", type:"exercise", pri:"rec", desc:"Which converges faster? Which is more stable? Why?" },
+      { title:"Try solving LunarLander-v2", type:"exercise", pri:"deep", desc:"Harder environment — tests whether your implementations generalize" }
+    ]}
+  ]
+},
+{
+  id:"0c", phase:"prerequisites", phaseLabel:"Prerequisites", phaseColor:"#f59e0b",
+  title:"LLM Foundations & Transformers",
+  goal:"Understand transformers, attention mechanisms, pretraining, fine-tuning, and how LLMs work.",
+  timeEstimate:"6–7 hrs",
+  bridge:{ text:"You know hash maps provide O(1) lookup by key. Attention is similar — it's a soft lookup where every 'key' gets a weight based on its similarity to the 'query'. Transformers process all tokens in parallel (like a map operation), not sequentially like RNNs. The positional encoding is just the index information you'd normally get for free in an array." },
+  concepts:["self-attention","multi-head attention","positional encoding","autoregressive generation","tokenization","fine-tuning vs prompting","temperature","top-k/top-p"],
+  reflections:["Can you explain the attention mechanism using a database query analogy?","What's the computational complexity of self-attention? Why is it quadratic?","What surprised you about how tokenization works?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Jay Alammar: The Illustrated Transformer", type:"blog", pri:"req", url:"https://jalammar.github.io/illustrated-transformer/", desc:"Best visual guide to transformers. Read before watching Karpathy." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"30 min", items:[
+      { title:"Try: Implement scaled dot-product attention from scratch in PyTorch", type:"exercise", pri:"req", desc:"No nn.MultiheadAttention — build Q, K, V, and the attention weights yourself." },
+      { title:"Experiment with prompt engineering on different tasks", type:"exercise", pri:"rec", desc:"Try zero-shot, few-shot, and chain-of-thought using Ollama or an API" }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2.5 hrs", items:[
+      { title:"Andrej Karpathy: Let's Build GPT From Scratch", type:"video", pri:"req", url:"https://www.youtube.com/watch?v=kCc8FmEb1nY", desc:"The best hands-on transformer walkthrough (~2 hrs). Code along." },
+      { title:"Vaswani et al. — Attention Is All You Need (2017)", type:"paper", pri:"rec", rd:"skim", url:"https://arxiv.org/abs/1706.03762", desc:"The original transformer paper. Skim: abstract, Sec 3 (architecture), figures." },
+      { title:"Hugging Face NLP Course — Chapters 1–3", type:"tutorial", pri:"deep", url:"https://huggingface.co/learn/nlp-course", desc:"Practical transformers with the HF ecosystem" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Fine-tune GPT-2 on a custom dataset with Hugging Face", type:"exercise", pri:"req", desc:"Experience the full fine-tuning pipeline. Use TRL or HF Trainer." },
+      { title:"Run an LLM locally with Ollama", type:"exercise", pri:"rec", url:"https://ollama.com/", desc:"Download and chat with an open-source model on your machine" }
+    ]}
+  ]
+},
+{
+  id:"1", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Introduction to AI Agents & RL",
+  goal:"Understand what AI agents are, their relationship to RL, and the agent landscape.",
+  timeEstimate:"5–7 hrs",
+  bridge:{ text:"You've built programs that take input and produce output. An agent is a program in a loop: observe → think → act → observe again. It's like a REPL, but the 'environment' is the real world (or a simulation). The RL formulation makes this loop optimizable." },
+  concepts:["perception-action loop","tool use","ReAct pattern","agent vs model","environment interaction","agent architectures"],
+  reflections:["What makes an 'agent' different from a regular program that calls an API?","Can you sketch the ReAct loop (Thought → Action → Observation) for a specific task?","Which part of agent design interests you most — planning, memory, or tool use?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Course slides: W1-L1-P1-Intro.pdf", type:"slides", pri:"req", desc:"Course introduction — sets the landscape" },
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"40 min", items:[
+      { title:"Try: Build a simple ReAct agent with LLM API + calculator tool", type:"exercise", pri:"req", desc:"Implement the think→act→observe loop. Use any LLM API. Start before reading the theory." },
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W1-L1-P2-RL.pdf, W1-L2-RL.pdf", type:"slides", pri:"req", desc:"RL foundations as presented in the course" },
+      { title:"Lilian Weng: LLM Powered Autonomous Agents", type:"blog", pri:"req", url:"https://lilianweng.github.io/posts/2023-06-23-agent/", desc:"THE overview of the agent landscape. Read thoroughly." },
+      { title:"A Survey on LLM-based Autonomous Agents (Wang et al. 2023)", type:"paper", pri:"rec", rd:"skim", url:"https://arxiv.org/abs/2308.11432", desc:"Comprehensive survey. Skim for taxonomy and figures." },
+      { title:"Sutton & Barto — revisit Chapters 1–4", type:"book", pri:"deep", url:"http://incompleteideas.net/book/the-book.html", desc:"Required course reading — review if needed" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Explore LangChain documentation", type:"tool", pri:"rec", url:"https://python.langchain.com/", desc:"Understand what 'agent' means in the industry" },
+      { title:"Skim AutoGPT architecture on GitHub", type:"tool", pri:"deep", url:"https://github.com/Significant-Gravitas/AutoGPT", desc:"Early autonomous agent — see how it's built" },
+      { title:"Solve LunarLander-v2 with RL", type:"exercise", pri:"deep", desc:"Apply Week 0B skills to a harder environment" }
+    ]}
+  ]
+},
+{
+  id:"2", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Foundations of RLHF — DPO & GRPO",
+  goal:"Understand how LLMs are aligned using human preferences: RLHF, DPO, and GRPO.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You know optimization — minimizing a cost function with gradient descent. RLHF adds a twist: the 'cost' comes from human preferences, not labeled data. Instead of 'this output is correct', you get 'output A is better than output B'. DPO cleverly reformulates this so you don't need a separate reward model — the preference data directly defines the loss." },
+  concepts:["reward modeling","Bradley-Terry model","KL-constrained optimization","DPO loss","GRPO","preference data","alignment"],
+  reflections:["Can you explain why DPO removes the need for a reward model — in your own words?","What happens if the preference data is noisy or biased? How would that affect DPO?","What's the practical difference you observed between base model and DPO-aligned outputs?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"15 min", items:[
+      { title:"HuggingFace: Illustrating RLHF", type:"blog", pri:"req", url:"https://huggingface.co/blog/rlhf", desc:"Visual overview of the RLHF pipeline. Read before papers." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"30 min", items:[
+      { title:"Try: Use the TRL library to run DPO training on a small model", type:"exercise", pri:"req", url:"https://huggingface.co/docs/trl/", desc:"Hands-on first — run DPO before understanding the math. You'll have questions; that's the point." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2.5 hrs", items:[
+      { title:"InstructGPT paper (Ouyang et al. 2022)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2203.02155", desc:"READ FIRST. The paper that introduced RLHF for LLMs. Skim: abstract, intro, method (Sec 2)." },
+      { title:"DPO: Direct Preference Optimization (Rafailov et al. 2023)", type:"paper", pri:"req", rd:"study", url:"https://arxiv.org/abs/2305.18290", desc:"Core paper — study the derivation from RLHF objective to DPO loss." },
+      { title:"Course slides: W2-L1-dpo.pdf, W2-L2-grpo.pdf", type:"slides", pri:"req", desc:"Prof. Huang's presentation of DPO and GRPO" },
+      { title:"GRPO / DeepSeekMath (Shao et al. 2024)", type:"paper", pri:"rec", rd:"study", url:"https://arxiv.org/abs/2402.03300", desc:"Group Relative Policy Optimization — used in DeepSeek-R1" },
+      { title:"Original RLHF paper (Ziegler et al. 2019)", type:"paper", pri:"deep", rd:"skim", url:"https://arxiv.org/abs/1909.08593", desc:"Historical context — where RLHF started" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Compare base model vs DPO-aligned model outputs side-by-side", type:"exercise", pri:"req", desc:"Same prompts, compare quality/safety/style. Document differences." },
+      { title:"Derive the DPO loss from the RLHF objective on paper", type:"exercise", pri:"rec", desc:"Follow the math in the paper. This deepens understanding significantly." },
+      { title:"Explore TRL library — try different preference datasets", type:"exercise", pri:"deep", desc:"Build intuition for how data quality affects alignment" }
+    ]}
+  ]
+},
+{
+  id:"3", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Bilevel Optimization & Alignment Challenges",
+  goal:"Understand advanced alignment: bilevel optimization, robustness, and test-time alignment.",
+  timeEstimate:"5–7 hrs",
+  bridge:{ text:"You know nested function calls — a function that calls another function inside it. Bilevel optimization is similar: an 'outer' optimization loop that contains an 'inner' optimization loop. The inner loop trains a model; the outer loop optimizes how we train. Think of it like hyperparameter tuning, but differentiable." },
+  concepts:["bilevel optimization","inner/outer loops","alignment tax","distributional robustness","test-time vs training-time alignment"],
+  reflections:["What's the fundamental tension between aligning a model and keeping it capable?","Can you explain the difference between training-time and test-time alignment?","What alignment failure mode concerns you most? Why?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Casper et al. — Open Problems and Limitations of RLHF (2023)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2307.15217", desc:"Skim the intro and problem taxonomy. Sets up why this week's methods exist." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"30 min", items:[
+      { title:"Try: Implement a toy bilevel optimization in PyTorch", type:"exercise", pri:"req", desc:"E.g., optimize learning rate while training a small model. Get the nested loop working." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W3-L1&2.pdf", type:"slides", pri:"req", desc:"Bilevel optimization, alignment challenges" },
+      { title:"PARL paper", type:"paper", pri:"req", rd:"study", desc:"Bilevel optimization for alignment" },
+      { title:"MaxMin-RLHF paper", type:"paper", pri:"rec", rd:"skim", desc:"Robust alignment under distribution shift" },
+      { title:"Transfer-Q, GenARM, Collab papers", type:"paper", pri:"deep", rd:"skim", desc:"Test-time alignment methods — skim abstracts" },
+      { title:"Anthropic: Constitutional AI", type:"paper", pri:"rec", rd:"skim", url:"https://arxiv.org/abs/2212.08073", desc:"Alternative alignment approach for comparison" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Write 1-page comparison: RLHF vs DPO vs Constitutional AI", type:"exercise", pri:"req", desc:"Synthesize Weeks 2–3. Pros/cons/when-to-use for each approach." },
+      { title:"Explore Chatbot Arena leaderboard", type:"tool", pri:"rec", url:"https://lmarena.ai/", desc:"See how alignment affects real model rankings" }
+    ]}
+  ]
+},
+{
+  id:"4", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Reasoning Models — CoT, MCTS, ThinkLite-VL",
+  goal:"Understand how LLMs reason: chain-of-thought, tree search, and compute-optimal reasoning.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You know game trees and minimax from algorithms class. MCTS is the same idea but with random sampling instead of exhaustive search — useful when the tree is too large to enumerate. Chain-of-thought prompting is like showing your work in math: the intermediate steps help the model reach better final answers. It's the difference between greedy and beam search." },
+  concepts:["chain-of-thought","self-consistency","tree of thoughts","MCTS in language","compute-optimal reasoning","test-time compute"],
+  reflections:["When should a model 'think more' vs 'think less'? What determines this?","Can you explain MCTS using a game tree analogy your CS friends would understand?","What was the accuracy difference between zero-shot and CoT in your experiments?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Chain-of-Thought Prompting (Wei et al. 2022)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2201.11903", desc:"Skim abstract + Section 2 + Figure 1. The foundational CoT paper." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Compare zero-shot vs CoT vs Tree-of-Thoughts on math problems", type:"exercise", pri:"req", desc:"Use an LLM API. Test 10 math word problems with each approach. Measure accuracy." },
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W4-L1&2.pdf", type:"slides", pri:"req", desc:"Reasoning models lecture slides" },
+      { title:"Tree of Thoughts (Yao et al. 2023)", type:"paper", pri:"req", rd:"study", url:"https://arxiv.org/abs/2305.10601", desc:"Deliberate problem solving with LLMs" },
+      { title:"MCTS paper (course reading)", type:"paper", pri:"req", rd:"study", desc:"Monte Carlo Tree Search for LLMs" },
+      { title:"ThinkLite-VL paper", type:"paper", pri:"rec", rd:"skim", desc:"Efficient reasoning for vision-language models" },
+      { title:"OpenAI o1/o3 blog + DeepSeek-R1 report", type:"blog", pri:"rec", url:"https://openai.com/index/learning-to-reason-with-llms/", desc:"How reasoning models work in production" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2.5 hrs", items:[
+      { title:"Implement MCTS for Tic-Tac-Toe from scratch", type:"exercise", pri:"req", desc:"Selection → Expansion → Simulation → Backpropagation. Build all four phases." },
+      { title:"Measure accuracy across reasoning approaches (your experiment)", type:"exercise", pri:"rec", desc:"Tabulate results from Explore stage. Write a short analysis." },
+      { title:"Read DeepSeek-R1 technical report", type:"paper", pri:"deep", rd:"skim", url:"https://arxiv.org/abs/2501.12948", desc:"Open-source reasoning model — key industry development" }
+    ]}
+  ]
+},
+{
+  id:"5", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Self-Improvement — Weak-to-Strong & Synthetic Data",
+  goal:"Understand how models improve themselves and the fundamental limits of self-improvement.",
+  timeEstimate:"5–7 hrs",
+  bridge:{ text:"You know bootstrapping in CS — using a simple compiler to build a better compiler. Weak-to-strong generalization is the same idea: use a weak model's supervision to train a stronger model. The key question is the same as in compiler bootstrapping: can you actually get more out than you put in?" },
+  concepts:["weak-to-strong generalization","ensemble methods","scalable oversight","synthetic data quality","reward hacking","self-improvement limits"],
+  reflections:["Is self-improvement fundamentally limited, or can it go arbitrarily far? What's your intuition?","What are the risks if the synthetic training data contains systematic errors?","How is weak-to-strong generalization different from knowledge distillation?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Weak-to-Strong Generalization (Burns et al. 2023, OpenAI)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2312.09390", desc:"Skim abstract, intro, Figure 1. Foundational paper for this topic." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Generate synthetic data with a strong model, fine-tune a weaker one", type:"exercise", pri:"req", desc:"Build a synthetic data → fine-tuning pipeline. Does the weaker model improve?" }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"EnsemW2S paper", type:"paper", pri:"req", rd:"study", desc:"Ensemble approach to weak-to-strong generalization" },
+      { title:"SoTA with Less paper", type:"paper", pri:"rec", rd:"study", desc:"Achieving state-of-the-art with less data" },
+      { title:"MORSE-500 paper", type:"paper", pri:"rec", rd:"skim", desc:"Self-improvement benchmark" },
+      { title:"LLMs Cannot Self-Correct Reasoning Yet (Huang et al. 2023)", type:"paper", pri:"rec", rd:"skim", url:"https://arxiv.org/abs/2310.01798", desc:"Important counterpoint — understand the limitations" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"1.5 hrs", items:[
+      { title:"Evaluate improvement on a held-out benchmark", type:"exercise", pri:"req", desc:"Measure your fine-tuned model. Did it actually get better?" },
+      { title:"Write a reflection: limits of self-improvement", type:"exercise", pri:"rec", desc:"Connect theory to your experimental observations" }
+    ]}
+  ]
+},
+{
+  id:"6", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Agentive Workflows — Design Patterns & Safety",
+  goal:"Learn multi-agent design patterns, communication topologies, and agent security.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You know design patterns in software engineering — Observer, Factory, Strategy. Agent workflows have their own patterns: prompt chaining (pipeline), routing (switch/case), orchestrator-workers (map-reduce), and evaluator-optimizer (test-driven). Multi-agent systems are like microservices architectures — each agent is a service with a role." },
+  concepts:["agent roles","communication graphs","tool orchestration","prompt injection","adversarial attacks","defense mechanisms","design patterns"],
+  reflections:["Which agent design pattern (chaining, routing, orchestrator) fits which problem types?","What's the biggest security risk in your multi-agent system? How would you mitigate it?","When should you use a multi-agent system vs a single-agent system?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"Andrew Ng: Agentic Design Patterns (DeepLearning.AI)", type:"video", pri:"req", url:"https://www.deeplearning.ai/the-batch/how-agents-can-improve-llm-performance/", desc:"Four key design patterns. Quick overview before diving in." },
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Build a multi-agent workflow (planner + researcher + writer)", type:"exercise", pri:"req", desc:"Use LangGraph or CrewAI. Get agents talking to each other before studying the theory." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W5-L1&2.pdf", type:"slides", pri:"req", desc:"Agentive workflows, design patterns, communication graphs" },
+      { title:"Building Effective Agents — Anthropic (2024)", type:"blog", pri:"req", url:"https://www.anthropic.com/research/building-effective-agents", desc:"Industry best practices. Bridges theory to production." },
+      { title:"Web-Agent Vulnerability Analysis", type:"paper", pri:"rec", rd:"skim", desc:"Security analysis of web agents" },
+      { title:"AegisLLM, AdvBDGen, RLHFPoisoning papers", type:"paper", pri:"deep", rd:"skim", desc:"Adversarial attacks on agents and alignment" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2.5 hrs", items:[
+      { title:"Experiment with communication topologies (chain vs star vs debate)", type:"exercise", pri:"req", desc:"Modify your multi-agent system. Compare results across architectures." },
+      { title:"Identify and document a vulnerability in your agent system", type:"exercise", pri:"rec", desc:"Try prompt injection attacks on your own agents" },
+      { title:"Explore LangGraph, CrewAI, AutoGen docs", type:"tool", pri:"deep", url:"https://langchain-ai.github.io/langgraph/", desc:"Compare production multi-agent frameworks" }
+    ]}
+  ]
+},
+{
+  id:"7", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Agent Memory, Planning & Reasoning",
+  goal:"Understand how agents use memory, planning, and verbal reinforcement to improve.",
+  timeEstimate:"6–7 hrs",
+  bridge:{ text:"You know the difference between a stack (short-lived, LIFO) and a database (persistent, queryable). Agent memory is similar: 'working memory' is the current context window (like a stack), while 'long-term memory' uses vector databases for persistent recall (like a database with fuzzy search). RAG is essentially a cache miss handler — when the model doesn't know something, it retrieves it." },
+  concepts:["short-term vs long-term memory","RAG","planning algorithms","Reflexion","verbal RL","generative agents"],
+  reflections:["How is RAG fundamentally different from fine-tuning? When would you use each?","Can verbal self-reflection replace gradient-based learning? What are the limits?","What was the impact of adding memory to your agent? Quantify it."],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"ReAct: Synergizing Reasoning and Acting (Yao et al. 2022)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2210.03629", desc:"Skim abstract + Figure 1. The foundational ReAct paper." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"40 min", items:[
+      { title:"Try: Add persistent memory (vector DB) to your Week 6 agent", type:"exercise", pri:"req", desc:"Use ChromaDB or similar. Give your agent long-term recall before studying memory theory." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W6-L2.pdf", type:"slides", pri:"req", desc:"Agent foundations overflow" },
+      { title:"Language Agents Tutorial: Reasoning, Memory, and Planning", type:"paper", pri:"req", rd:"study", desc:"Comprehensive tutorial — key reading for this week" },
+      { title:"Reflexion: Verbal Reinforcement Learning (Shinn et al. 2023)", type:"paper", pri:"rec", rd:"study", url:"https://arxiv.org/abs/2303.11366", desc:"Agents that learn from verbal self-reflection" },
+      { title:"Generative Agents: Interactive Simulacra (Park et al. 2023)", type:"paper", pri:"deep", rd:"skim", url:"https://arxiv.org/abs/2304.03442", desc:"The Stanford 'AI town' paper — fascinating read" },
+      { title:"WebDreamer paper", type:"paper", pri:"deep", rd:"skim", desc:"World model for web agents" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Implement a Reflexion loop: attempt → reflect → retry", type:"exercise", pri:"req", desc:"Build verbal reinforcement learning" },
+      { title:"Compare agent performance with and without memory (benchmark)", type:"exercise", pri:"rec", desc:"Measure success rate, speed, quality on the same tasks" },
+      { title:"Explore mem0, LangChain memory modules", type:"tool", pri:"deep", url:"https://mem0.ai/", desc:"Industry memory solutions for agents" }
+    ]}
+  ]
+},
+{
+  id:"8", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Web Agents — Architectures & Capabilities",
+  goal:"Understand web agent architectures, evaluation benchmarks, and real-world capabilities.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You know web scraping — parsing HTML to extract data. Web agents go further: they observe the page (HTML, screenshot, or accessibility tree), decide what action to take (click, type, scroll), and execute it. It's like writing Selenium scripts, but the LLM generates the automation logic dynamically. The observation space (what the agent sees) and action space (what it can do) are the key design choices." },
+  concepts:["DOM understanding","visual grounding","action spaces","observation spaces","HTML vs screenshot vs a11y tree","web agent benchmarks"],
+  reflections:["What observation space (HTML, screenshot, or a11y tree) works best and when?","Where does your web agent fail most — perception, planning, or execution?","How would you evaluate a web agent fairly? What metrics matter?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"WebArena (Zhou et al. 2023) — abstract + intro + eval", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2307.13854", desc:"The benchmark that defined web agent evaluation." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Build a web agent using Playwright + LLM", type:"exercise", pri:"req", desc:"Navigate a website, extract info, fill a form. Start coding before reading architectures." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2.5 hrs", items:[
+      { title:"Course slides: W7-L1.pdf, W7-L2.pdf", type:"slides", pri:"req", desc:"Web agent architectures" },
+      { title:"VisualWebAgent, WorkArena++, WebLINX", type:"paper", pri:"req", rd:"skim", desc:"Skim abstracts + architecture figures across all three" },
+      { title:"AgentOccam, AgentSandbox", type:"paper", pri:"rec", rd:"skim", desc:"Agent simplification and sandboxing" },
+      { title:"WebVoyager (He et al. 2024)", type:"paper", pri:"deep", rd:"study", url:"https://arxiv.org/abs/2401.13919", desc:"End-to-end multimodal web agent" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Analyze failure modes: where does your web agent break?", type:"exercise", pri:"req", desc:"Categorize failures: perception, reasoning, action, environment" },
+      { title:"Try Browser Use or Skyvern", type:"tool", pri:"rec", url:"https://browser-use.com/", desc:"Compare with your custom agent" },
+      { title:"Explore Anthropic Computer Use docs", type:"tool", pri:"deep", url:"https://docs.anthropic.com/en/docs/agents-and-tools/computer-use", desc:"Industry approach to computer-using agents" }
+    ]}
+  ]
+},
+{
+  id:"9", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Code Agents — Generation & Debugging",
+  goal:"Understand how agents write, debug, and fix code autonomously.",
+  timeEstimate:"6–8 hrs",
+  bridge:{ text:"You debug code daily — read error, form hypothesis, edit code, test. A code agent does the same thing in a loop: observe (read files/errors) → think (form a plan) → act (edit code) → verify (run tests). SWE-bench is like a standardized test for code agents — real GitHub issues that need real fixes." },
+  concepts:["agent-computer interface","file navigation","test-driven debugging","repo-level understanding","trajectory evaluation"],
+  reflections:["Where does the code agent outperform you? Where does it fail?","What makes repo-level understanding so much harder than function-level coding?","Would you trust a code agent to make a PR to production? Why or why not?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"15 min", items:[
+      { title:"SWE-bench (Jimenez et al. 2024) — abstract + intro", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2310.06770", desc:"The benchmark. Understand what code agents are measured against." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"45 min", items:[
+      { title:"Try: Build a minimal code agent (LLM + file I/O + test execution)", type:"exercise", pri:"req", desc:"The simplest possible code agent loop. Use any LLM API." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W8-CodeAgents_Lecture1.pdf", type:"slides", pri:"req", desc:"Code agents lecture" },
+      { title:"SWE-agent (Yang et al. 2024)", type:"paper", pri:"req", rd:"study", url:"https://arxiv.org/abs/2405.15793", desc:"Agent-computer interfaces for software engineering" },
+      { title:"OpenHands (Wang et al. 2024)", type:"paper", pri:"rec", rd:"skim", url:"https://github.com/All-Hands-AI/OpenHands", desc:"Open platform for AI software developers" },
+      { title:"Self-Debug, Reflexion, DebugBench papers", type:"paper", pri:"deep", rd:"skim", desc:"Debugging agent methods" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2.5 hrs", items:[
+      { title:"Set up SWE-agent or OpenHands and run on SWE-bench instances", type:"exercise", pri:"req", desc:"Run a state-of-the-art code agent. Compare to your minimal agent." },
+      { title:"Compare agent debugging vs your own on the same issues", type:"exercise", pri:"rec", desc:"Pick 3 issues. Solve them yourself first, then watch the agent." },
+      { title:"Explore Cursor, Claude Code, Aider", type:"tool", pri:"deep", url:"https://aider.chat/", desc:"Commercial and open-source code agents to compare" }
+    ]}
+  ]
+},
+{
+  id:"10", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"Code Agents — Security",
+  goal:"Understand security implications of AI-generated code and code agent vulnerabilities.",
+  timeEstimate:"5–7 hrs",
+  bridge:{ text:"You know buffer overflows, SQL injection, XSS from security classes. The OWASP Top 10 catalogs the most common web vulnerabilities. The question here is: do AI code agents make these same mistakes? Spoiler: yes, and sometimes they introduce new vulnerability patterns. Static analysis tools (like linters for security) can catch many of these automatically." },
+  concepts:["OWASP Top 10","secure code generation","vulnerability detection","supply chain attacks","prompt injection in code"],
+  reflections:["Were you surprised by the types of vulnerabilities the AI generated? Which ones?","How would you design a code agent pipeline that's secure by default?","Should AI-generated code go through stricter review than human code? Why?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"OWASP Top 10", type:"tutorial", pri:"req", url:"https://owasp.org/www-project-top-ten/", desc:"Essential security knowledge. Read the summary of all 10." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"40 min", items:[
+      { title:"Try: Generate code with an AI agent, then scan with Semgrep", type:"exercise", pri:"req", url:"https://semgrep.dev/", desc:"Generate several functions, then run static analysis. How many vulnerabilities?" }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W9-CodeAgents_Lecture2.pdf", type:"slides", pri:"req", desc:"Code agent security lecture" },
+      { title:"Do Users Write More Insecure Code with AI Assistants? (Perry et al. 2023)", type:"paper", pri:"req", rd:"study", desc:"Critical research finding — the answer may surprise you" },
+      { title:"OWASP Top 10 for LLM Applications", type:"paper", pri:"rec", rd:"skim", url:"https://owasp.org/www-project-top-10-for-large-language-model-applications/", desc:"LLM-specific security risks" },
+      { title:"Veracode 2025 & Apiiro 2025 reports", type:"paper", pri:"deep", rd:"skim", desc:"Industry security studies" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Categorize your Semgrep findings by OWASP category", type:"exercise", pri:"req", desc:"Map vulnerabilities to the OWASP framework" },
+      { title:"Craft inputs that cause a code agent to produce insecure code", type:"exercise", pri:"rec", desc:"Red-team your own code agent — document findings" },
+      { title:"Explore GitHub CodeQL, Snyk", type:"tool", pri:"deep", url:"https://codeql.github.com/", desc:"More static analysis tools" }
+    ]}
+  ]
+},
+{
+  id:"11", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"World Models — Robotics & Simulation",
+  goal:"Understand vision-language-action models and how agents interact with the physical world.",
+  timeEstimate:"5–7 hrs",
+  bridge:{ text:"You know simulators — physics engines model how objects move. A 'world model' is a learned simulator: the agent builds an internal model of how the world works and uses it to plan ahead. It's like how you simulate chess moves in your head before moving a piece. VLA models connect vision (see) + language (understand instructions) + action (move)." },
+  concepts:["vision-language-action models","sim-to-real transfer","world models","foundation models for robotics","embodied AI"],
+  reflections:["What makes sim-to-real transfer so difficult? What could go wrong?","How is a learned world model different from a hand-coded physics engine?","Could the same agent architecture work for web browsing AND robotic manipulation?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"20 min", items:[
+      { title:"World Models (Ha & Schmidhuber 2018)", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/1803.10122", desc:"Skim abstract + intro + Figure 1. Foundational work." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"40 min", items:[
+      { title:"Try: Explore a robotics sim (MuJoCo or PyBullet)", type:"exercise", pri:"req", url:"https://mujoco.org/", desc:"Get a simulation running. Move a robot arm or walk a character." }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"Course slides: W10-FoundationModel4Robotics.pdf", type:"slides", pri:"req", desc:"Foundation models for robotics" },
+      { title:"RT-2: Vision-Language-Action Models (Brohan et al. 2023)", type:"paper", pri:"req", rd:"study", url:"https://arxiv.org/abs/2307.15818", desc:"How web knowledge transfers to robot control" },
+      { title:"TACO, Premium-TACO, FLARE, TraceVLA, IVE", type:"paper", pri:"rec", rd:"skim", desc:"Core course readings — skim abstracts and architecture figures" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Train a simple policy in simulation and evaluate", type:"exercise", pri:"req", desc:"Experience the sim-to-real gap firsthand" },
+      { title:"Write a summary: how does language connect to physical actions?", type:"exercise", pri:"rec", desc:"Synthesize your understanding of VLA models" },
+      { title:"Explore NVIDIA Isaac Sim / DeepMind robotics blog", type:"tool", pri:"deep", url:"https://developer.nvidia.com/isaac-sim", desc:"Industry-standard robotics simulation" }
+    ]}
+  ]
+},
+{
+  id:"12", phase:"core", phaseLabel:"Core Course", phaseColor:"#6366f1",
+  title:"AI Content Detection & Watermarking",
+  goal:"Understand how to detect AI-generated content and the theory of watermarking.",
+  timeEstimate:"5–6 hrs",
+  bridge:{ text:"You know hash functions — they create a deterministic fingerprint of data. Watermarking is similar: you embed a statistical fingerprint into the model's output during generation. The 'green/red list' approach partitions tokens and biases toward green-list tokens. Detection checks whether the output has more green-list tokens than random chance would predict — essentially a hypothesis test." },
+  concepts:["statistical watermarking","green/red lists","detectability vs quality","robustness to paraphrasing","content provenance"],
+  reflections:["Is there a fundamental tradeoff between watermark robustness and output quality?","Why did OpenAI discontinue their text classifier? What does that tell you?","Could you design a watermark that survives paraphrasing? What would that require?"],
+  stages:[
+    { name:"Warm Up", icon:"fa-sun", color:"var(--orange)", time:"15 min", items:[
+      { title:"A Watermark for LLMs (Kirchenbauer et al. 2023) — abstract + Sec 2", type:"paper", pri:"req", rd:"skim", url:"https://arxiv.org/abs/2301.10226", desc:"The foundational LLM watermarking paper. Skim the green/red list idea." }
+    ]},
+    { name:"Explore", icon:"fa-flask", color:"var(--teal)", time:"30 min", items:[
+      { title:"Try: Test AI detectors (GPTZero) on human vs AI text", type:"exercise", pri:"req", url:"https://gptzero.me/", desc:"Write something yourself, generate something with an LLM. Can the detector tell them apart?" }
+    ]},
+    { name:"Learn", icon:"fa-book-open", color:"var(--blue)", time:"2 hrs", items:[
+      { title:"WAVES paper (course reading)", type:"paper", pri:"req", rd:"study", desc:"Watermark attacks and evaluation" },
+      { title:"Kirchenbauer et al. 2023 — full method section", type:"paper", pri:"req", rd:"study", url:"https://arxiv.org/abs/2301.10226", desc:"Now read the full method (Sections 2–3) after your exploration" },
+      { title:"DetectGPT (Mitchell et al. 2023)", type:"paper", pri:"rec", rd:"skim", url:"https://arxiv.org/abs/2301.11305", desc:"Zero-shot detection using perturbation analysis" },
+      { title:"Provable Robust Watermarking (Zhao et al. 2023)", type:"paper", pri:"deep", rd:"skim", url:"https://arxiv.org/abs/2306.17439", desc:"Watermarking with provable guarantees" }
+    ]},
+    { name:"Deepen", icon:"fa-dumbbell", color:"var(--purple)", time:"2 hrs", items:[
+      { title:"Implement green/red list watermarking (simplified)", type:"exercise", pri:"req", desc:"Build a simple watermarking scheme following Kirchenbauer's approach" },
+      { title:"Test robustness: paraphrase watermarked text and re-detect", type:"exercise", pri:"rec", desc:"Does the watermark survive rewriting? Measure the detection rate." },
+      { title:"Explore C2PA content provenance standard", type:"tool", pri:"deep", url:"https://c2pa.org/", desc:"Industry standard for content authentication" }
+    ]}
+  ]
+}
+];
+
+// ========== STATE ==========
+let state = {
+  activeWeek: "sprint",
+  itemState: {},   // key → 0 (none), 1 (consumed), 2 (mastered)
+  openStages: {},  // key → bool
+  sprintDone: {}   // idx → bool
+};
+
+function itemKey(wk, si, ii) { return `${wk}-${si}-${ii}`; }
+
+function cycleItem(wk, si, ii) {
+  const k = itemKey(wk, si, ii);
+  state.itemState[k] = ((state.itemState[k] || 0) + 1) % 3;
+  render();
+}
+
+function getItemState(wk, si, ii) { return state.itemState[itemKey(wk, si, ii)] || 0; }
+
+function toggleStage(wk, si) {
+  const k = `${wk}-${si}`;
+  state.openStages[k] = !(state.openStages[k] !== false);
+  render();
+}
+
+function isStageOpen(wk, si) {
+  return state.openStages[`${wk}-${si}`] !== false;
+}
+
+function toggleSprint(i) {
+  state.sprintDone[i] = !state.sprintDone[i];
+  const s = SPRINT.steps[i];
+  state.itemState[itemKey(s.wk, s.si, s.ii)] = state.sprintDone[i] ? 1 : 0;
+  render();
+}
+
+// ========== PROGRESS ==========
+function weekProgress(wk) {
+  const w = WEEKS.find(x => x.id === wk);
+  if (!w) return {consumed:0, mastered:0, total:0};
+  let c=0, m=0, t=0;
+  w.stages.forEach((s, si) => { s.items.forEach((_, ii) => {
+    t++;
+    const v = getItemState(wk, si, ii);
+    if (v >= 1) c++;
+    if (v === 2) m++;
+  }); });
+  return {consumed:c, mastered:m, total:t};
+}
+
+function overallProgress() {
+  let c=0, m=0, t=0;
+  WEEKS.forEach(w => { const p = weekProgress(w.id); c+=p.consumed; m+=p.mastered; t+=p.total; });
+  return {consumed:c, mastered:m, total:t, pct: t>0 ? Math.round((c/t)*100) : 0, mPct: t>0 ? Math.round((m/t)*100) : 0};
+}
+
+function sprintProgress() {
+  let d=0;
+  SPRINT.steps.forEach((_,i) => { if(state.sprintDone[i]) d++; });
+  return {done:d, total:SPRINT.steps.length, pct:Math.round((d/SPRINT.steps.length)*100)};
+}
+
+// ========== SKILL RADAR ==========
+function skillDimScore(dim) {
+  let c=0, t=0;
+  dim.weeks.forEach(wk => {
+    const w = WEEKS.find(x => x.id === wk);
+    if (!w) return;
+    w.stages.forEach((s, si) => { s.items.forEach((item, ii) => {
+      if (item.pri === 'req' || item.pri === 'rec') {
+        t++;
+        const v = getItemState(wk, si, ii);
+        if (v === 2) c += 1;
+        else if (v === 1) c += 0.4;
+      }
+    }); });
+  });
+  return t > 0 ? Math.round((c / t) * 100) : 0;
+}
+
+function renderRadar() {
+  const main = document.getElementById("main");
+  const dims = SKILL_DIMS.map(d => ({...d, score: skillDimScore(d)}));
+  const n = dims.length;
+  const cx = 200, cy = 200, r = 150;
+
+  let svgGrids = '';
+  [0.25, 0.5, 0.75, 1.0].forEach(scale => {
+    let pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+      pts.push(`${cx + r * scale * Math.cos(a)},${cy + r * scale * Math.sin(a)}`);
+    }
+    svgGrids += `<polygon points="${pts.join(' ')}" fill="none" stroke="#e5e7eb" stroke-width="1"/>`;
+  });
+
+  let axes = '', labels = '';
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const ex = cx + r * Math.cos(a), ey = cy + r * Math.sin(a);
+    axes += `<line x1="${cx}" y1="${cy}" x2="${ex}" y2="${ey}" stroke="#e5e7eb" stroke-width="1"/>`;
+    const lx = cx + (r + 28) * Math.cos(a), ly = cy + (r + 28) * Math.sin(a);
+    const anchor = Math.abs(Math.cos(a)) < 0.1 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
+    labels += `<text x="${lx}" y="${ly}" text-anchor="${anchor}" dominant-baseline="middle" class="radar-dim-label">${dims[i].label}</text>`;
+    labels += `<text x="${lx}" y="${ly + 14}" text-anchor="${anchor}" dominant-baseline="middle" class="radar-dim-val">${dims[i].score}%</text>`;
+  }
+
+  let dataPts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i / n) - Math.PI / 2;
+    const s = dims[i].score / 100;
+    dataPts.push(`${cx + r * s * Math.cos(a)},${cy + r * s * Math.sin(a)}`);
+  }
+  const dataPolygon = `<polygon points="${dataPts.join(' ')}" fill="rgba(99,102,241,0.15)" stroke="var(--primary)" stroke-width="2.5"/>`;
+  const dataDots = dataPts.map(p => {
+    const [x,y] = p.split(',');
+    return `<circle cx="${x}" cy="${y}" r="4" fill="var(--primary)" stroke="white" stroke-width="2"/>`;
+  }).join('');
+
+  let html = `
+    <div class="wk-hdr">
+      <span class="phase-tag" style="background:var(--purple-light);color:var(--purple)">Skill Overview</span>
+      <h2>Your Skill Radar</h2>
+      <p class="goal">Mastery-based progress across 6 dimensions. Items marked as "mastered" (★) contribute fully; "consumed" (✓) contribute partially.</p>
+    </div>
+    <div class="legend">
+      <div class="legend-item"><span class="res-check consumed" style="width:16px;height:16px;font-size:9px;display:inline-flex">✓</span> Consumed (read/watched)</div>
+      <div class="legend-item"><span class="res-check mastered" style="width:16px;height:16px;font-size:9px;display:inline-flex">★</span> Mastered (can explain/implement)</div>
+      <div class="legend-item"><i class="fas fa-circle" style="color:var(--primary);font-size:8px"></i> Skill level</div>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow);">
+      <div class="radar-container">
+        <svg viewBox="0 0 400 400" class="radar-svg">
+          ${svgGrids}${axes}${dataPolygon}${dataDots}${labels}
+        </svg>
+      </div>
+    </div>
+    <div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">`;
+
+  dims.forEach(d => {
+    const color = d.score > 60 ? 'var(--green)' : d.score > 30 ? 'var(--orange)' : 'var(--text-light)';
+    html += `
+      <div class="stat">
+        <div class="stat-val" style="color:${color}">${d.score}%</div>
+        <div class="stat-lbl">${d.label}</div>
+        <div class="prog-bar" style="margin-top:6px"><div class="prog-fill prog-fill-purple" style="width:${d.score}%"></div></div>
+      </div>`;
+  });
+
+  html += `</div>`;
+  main.innerHTML = html;
+}
+
+// ========== SPRINT RENDER ==========
+function renderSprint() {
+  const main = document.getElementById("main");
+  const sp = sprintProgress();
+  let html = `
+    <div class="sprint-banner">
+      <h2><i class="fas fa-bolt" style="margin-right:8px"></i>${SPRINT.title}</h2>
+      <div class="sub">${SPRINT.subtitle}</div>
+      <div class="ctx">${SPRINT.context}</div>
+    </div>`;
+
+  SPRINT.steps.forEach((s, i) => {
+    const done = state.sprintDone[i];
+    html += `
+    <div class="sprint-step" style="opacity:${done?.6:1}">
+      <div class="sprint-step-hdr">
+        <div class="sprint-step-num" style="background:${s.color}20;color:${s.color}">${i+1}</div>
+        <div class="sprint-step-meta">
+          <h3>${s.title}</h3>
+          <div class="tm"><i class="fas fa-clock"></i> ${s.time} (${s.min} min)</div>
+          <span class="src"><i class="fas fa-map-pin"></i> ${s.src}</span>
+        </div>
+      </div>
+      <div class="sprint-step-body">
+        <p>${s.desc}</p>
+        <div class="sprint-focus"><i class="fas fa-crosshairs" style="margin-right:6px"></i>${s.focus}</div>
+        <div style="margin-top:10px"><a href="${s.url}" target="_blank"><i class="fas fa-external-link-alt" style="margin-right:4px"></i>${s.link}</a></div>
+      </div>
+      <div class="sprint-check" onclick="toggleSprint(${i})">
+        <div class="res-check ${done?'consumed':''}" style="pointer-events:none"></div>
+        <span>${done?'Completed!':'Mark as done'}</span>
+      </div>
+    </div>`;
+  });
+
+  html += `
+    <div class="sprint-prog">
+      <div class="lbl"><span><i class="fas fa-bolt" style="color:var(--orange);margin-right:4px"></i>Sprint Progress</span><span>${sp.pct}%</span></div>
+      <div class="prog-bar"><div class="prog-fill prog-fill-orange" style="width:${sp.pct}%"></div></div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:6px">${sp.done}/${sp.total} steps${sp.done===sp.total?' — Great job! Head to Week 0A next.':''}</div>
+    </div>`;
+  main.innerHTML = html;
+}
+
+// ========== WEEK RENDER ==========
+function renderWeek() {
+  const main = document.getElementById("main");
+  const w = WEEKS.find(x => x.id === state.activeWeek);
+  if (!w) return;
+  const p = weekProgress(w.id);
+  const pct = p.total > 0 ? Math.round((p.consumed / p.total) * 100) : 0;
+  const mPct = p.total > 0 ? Math.round((p.mastered / p.total) * 100) : 0;
+  const label = w.phase === 'prerequisites' ? `Week 0${w.id.slice(1).toUpperCase()}` : `Week ${w.id}`;
+
+  let html = `
+    <div class="wk-hdr">
+      <span class="phase-tag" style="background:${w.phaseColor}20;color:${w.phaseColor}">${w.phaseLabel}</span>
+      <h2>${label}: ${w.title}</h2>
+      <p class="goal">${w.goal}</p>
+    </div>
+
+    <div class="legend">
+      <div class="legend-item"><span class="res-check" style="width:14px;height:14px;display:inline-flex;font-size:8px"></span> Not started</div>
+      <div class="legend-item"><span class="res-check consumed" style="width:14px;height:14px;display:inline-flex;font-size:8px">✓</span> Consumed</div>
+      <div class="legend-item"><span class="res-check mastered" style="width:14px;height:14px;display:inline-flex;font-size:8px">★</span> Mastered</div>
+      <div class="legend-item"><span class="pri pri-req">Required</span></div>
+      <div class="legend-item"><span class="pri pri-rec">Recommended</span></div>
+      <div class="legend-item"><span class="pri pri-deep">Deep Dive</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-icon" style="background:var(--green-light);color:var(--green)"><i class="fas fa-check-circle"></i></div>
+        <div class="stat-val">${p.consumed}/${p.total}</div>
+        <div class="stat-lbl">Consumed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon" style="background:var(--purple-light);color:var(--purple)"><i class="fas fa-star"></i></div>
+        <div class="stat-val">${p.mastered}/${p.total}</div>
+        <div class="stat-lbl">Mastered</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon" style="background:var(--orange-light);color:var(--orange)"><i class="fas fa-clock"></i></div>
+        <div class="stat-val">${w.timeEstimate}</div>
+        <div class="stat-lbl">Est. Time</div>
+      </div>
+      <div class="stat">
+        <div class="stat-icon" style="background:var(--blue-light);color:var(--blue)"><i class="fas fa-chart-line"></i></div>
+        <div class="stat-val">${mPct}%</div>
+        <div class="stat-lbl">Mastery</div>
+      </div>
+    </div>`;
+
+  // Bridge
+  if (w.bridge) {
+    html += `
+    <div class="bridge">
+      <div class="bridge-title"><i class="fas fa-link"></i> Bridge from CS</div>
+      <p>${w.bridge.text}</p>
+    </div>`;
+  }
+
+  // Stages
+  const stageColors = { "Warm Up":"var(--orange)", "Explore":"var(--teal)", "Learn":"var(--blue)", "Deepen":"var(--purple)" };
+  w.stages.forEach((stage, si) => {
+    const open = isStageOpen(w.id, si);
+    const done = stage.items.filter((_,ii) => getItemState(w.id,si,ii) >= 1).length;
+    const sc = stageColors[stage.name] || stage.color;
+
+    html += `
+    <div class="stage">
+      <div class="stage-card">
+        <div class="stage-hdr" onclick="toggleStage('${w.id}',${si})">
+          <div class="stage-num" style="background:${sc}15;color:${sc}">${si+1}</div>
+          <h3>${stage.name}</h3>
+          <span class="stage-time"><i class="fas fa-clock"></i> ${stage.time}</span>
+          <span class="stage-count">${done}/${stage.items.length}</span>
+          <i class="fas fa-chevron-down stage-chev ${open?'open':''}"></i>
+        </div>
+        <div class="stage-body ${open?'open':''}">`;
+
+    stage.items.forEach((item, ii) => {
+      const v = getItemState(w.id, si, ii);
+      const cls = v===2?'mastered':v===1?'consumed':'';
+      const txtCls = v>=1?'done':'';
+      const priCls = item.pri==='req'?'pri-req':item.pri==='rec'?'pri-rec':'pri-deep';
+      const priLbl = item.pri==='req'?'Required':item.pri==='rec'?'Recommended':'Deep Dive';
+      const typCls = 'typ-'+(item.type||'paper');
+      const title = item.url ? `<a href="${item.url}" target="_blank" rel="noopener">${item.title} <i class="fas fa-external-link-alt" style="font-size:9px;opacity:.4"></i></a>` : item.title;
+
+      let rdBadge = '';
+      if (item.rd) {
+        const rdCls = item.rd==='skim'?'rdepth-skim':item.rd==='study'?'rdepth-study':'rdepth-impl';
+        const rdLbl = item.rd==='skim'?'Skim (5–10 min)':item.rd==='study'?'Study (~1 hr)':'Implement (4+ hrs)';
+        rdBadge = `<span class="rdepth ${rdCls}">${rdLbl}</span>`;
+      }
+
+      html += `
+          <div class="res">
+            <div class="res-check ${cls}" onclick="cycleItem('${w.id}',${si},${ii})" title="Click: none → consumed → mastered → none"></div>
+            <div class="res-text ${txtCls}">
+              <div class="res-title"><span class="pri ${priCls}">${priLbl}</span> ${title} ${rdBadge}</div>
+              ${item.desc ? `<div class="res-desc">${item.desc}</div>` : ''}
+            </div>
+            <span class="typ ${typCls}">${item.type}</span>
+          </div>`;
+    });
+
+    html += `</div></div></div>`;
+  });
+
+  // Reflect
+  if (w.reflections && w.reflections.length) {
+    html += `
+    <div class="reflect-card">
+      <div class="reflect-title"><i class="fas fa-brain"></i> Reflect — Self-Assessment</div>`;
+    w.reflections.forEach(q => {
+      html += `<div class="reflect-q"><i class="fas fa-question-circle"></i>${q}</div>`;
+    });
+    html += `</div>`;
+  }
+
+  // Concepts
+  if (w.concepts && w.concepts.length) {
+    html += `
+    <div style="margin-top:16px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)">
+      <div style="font-size:13px;font-weight:600;margin-bottom:8px"><i class="fas fa-tags" style="color:var(--primary);margin-right:6px"></i>Key Concepts</div>
+      <div class="concepts">${w.concepts.map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+    </div>`;
+  }
+
+  main.innerHTML = html;
+}
+
+// ========== SIDEBAR ==========
+function renderSidebar() {
+  const sb = document.getElementById("sidebar");
+  const ov = overallProgress();
+  const sp = sprintProgress();
+  const prereqs = WEEKS.filter(w => w.phase === 'prerequisites');
+  const core = WEEKS.filter(w => w.phase === 'core');
+
+  let html = `
+    <div class="sidebar-hdr">
+      <h1><i class="fas fa-robot"></i> AI Agents Study</h1>
+      <p>CMSC848N Self-Study Dashboard V2</p>
+    </div>
+    <div class="overall-prog">
+      <div class="lbl"><span>Overall Progress</span><span>${ov.pct}%</span></div>
+      <div class="prog-bar"><div class="prog-fill prog-fill-purple" style="width:${ov.pct}%"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--primary);margin-top:5px">
+        <span>${ov.consumed}/${ov.total} consumed</span>
+        <span>${ov.mastered} mastered</span>
+      </div>
+    </div>
+
+    <div class="sprint-btn ${state.activeWeek==='sprint'?'active':''}" onclick="state.activeWeek='sprint';render()">
+      <i class="fas fa-bolt"></i><span style="flex:1">1-Hour Sprint</span><span style="font-size:10px;opacity:.8">${sp.done}/4</span>
+    </div>
+    <div class="radar-btn ${state.activeWeek==='radar'?'active':''}" onclick="state.activeWeek='radar';render()">
+      <i class="fas fa-chart-radar"></i><span style="flex:1">Skill Radar</span>
+    </div>
+
+    <div style="margin-bottom:10px"><div class="nav-sec-title">Phase 0: Prerequisites</div>`;
+
+  prereqs.forEach(w => {
+    const p = weekProgress(w.id);
+    const pct = p.total>0 ? Math.round((p.consumed/p.total)*100) : 0;
+    html += `
+      <div class="nav-item ${state.activeWeek===w.id?'active':''}" onclick="state.activeWeek='${w.id}';render()">
+        <div class="nav-badge" style="background:${w.phaseColor}20;color:${w.phaseColor}">0${w.id.slice(1).toUpperCase()}</div>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${w.title}</span>
+        <span class="nav-pct">${pct}%</span>
+      </div>`;
+  });
+
+  html += `</div><div style="margin-bottom:10px"><div class="nav-sec-title">Phase 1: Core Course</div>`;
+
+  core.forEach(w => {
+    const p = weekProgress(w.id);
+    const pct = p.total>0 ? Math.round((p.consumed/p.total)*100) : 0;
+    html += `
+      <div class="nav-item ${state.activeWeek===w.id?'active':''}" onclick="state.activeWeek='${w.id}';render()">
+        <div class="nav-badge" style="background:${w.phaseColor}20;color:${w.phaseColor}">W${w.id}</div>
+        <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${w.title}</span>
+        <span class="nav-pct">${pct}%</span>
+      </div>`;
+  });
+
+  html += `</div>
+    <button class="reset-btn" onclick="if(confirm('Reset all progress?')){state.itemState={};state.sprintDone={};render()}">
+      <i class="fas fa-redo"></i> Reset All Progress
+    </button>`;
+  sb.innerHTML = html;
+}
+
+// ========== MAIN RENDER ==========
+function render() {
+  renderSidebar();
+  if (state.activeWeek === 'sprint') renderSprint();
+  else if (state.activeWeek === 'radar') renderRadar();
+  else renderWeek();
+}
+
+render();
+</script>
+</body></html>

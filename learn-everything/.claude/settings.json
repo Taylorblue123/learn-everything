@@ -1,0 +1,39 @@
+{
+  "project_name": "Learn Everything",
+  "description": "AI-powered learning platform that generates personalized courses from any topic",
+  "context_file": "CLAUDE.md",
+  "command_aliases": {
+    "dev": "npm run dev",
+    "build": "npm run build",
+    "test": "npm run test",
+    "lint": "npm run lint",
+    "db:push": "npx prisma db push",
+    "db:migrate": "npx prisma migrate dev",
+    "db:studio": "npx prisma studio"
+  },
+  "rules_paths": {
+    "learning_science": ".claude/rules/learning-science.md",
+    "frontend": ".claude/rules/frontend.md",
+    "content_generation": ".claude/rules/content-generation.md",
+    "api_design": ".claude/rules/api-routes.md"
+  },
+  "skills_paths": {
+    "generate_course": ".claude/skills/generate-course/SKILL.md"
+  },
+  "tech_stack": {
+    "framework": "Next.js 14+ (App Router)",
+    "language": "TypeScript",
+    "ui": "Tailwind CSS + shadcn/ui",
+    "database": "PostgreSQL + Prisma",
+    "ai": "Anthropic Claude API",
+    "testing": "Jest + React Testing Library",
+    "linting": "ESLint + Prettier"
+  },
+  "key_directories": {
+    "app": "Next.js App Router (pages, API routes)",
+    "components": "React components (onboarding, dashboard, UI)",
+    "lib": "Business logic (AI, learning science, hooks, DB)",
+    "types": "TypeScript type definitions",
+    "prisma": "Database schema and migrations"
+  }
+}
