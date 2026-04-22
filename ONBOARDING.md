@@ -1,4 +1,4 @@
-# Hermes Autumn Must Agent — Onboarding Guide
+# Hermes Agent — Onboarding Guide
 
 > **Purpose**: This document gives a new AI agent (or human contributor) full context to pick up the Learn Everything project and keep iterating. Read this first, then ARCHITECTURE.md for technical depth.
 
@@ -61,7 +61,7 @@ This led to designing the **Learn Everything** platform:
 
 ### Phase 3: Where You Come In (April 2026 — now)
 
-The Hermes Autumn Must Agent picks up from here. The vision and design are solid. The implementation needs to begin.
+The Hermes Agent picks up from here. The vision and design are solid. The implementation needs to begin.
 
 ---
 
@@ -257,5 +257,5 @@ The `learn-everything/` directory needs to go from design docs to working code:
 ---
 
 *Document created: April 2026*
-*For: Hermes Autumn Must Agent onboarding*
+*For: Hermes Agent onboarding*
 *Project owner: Watson*

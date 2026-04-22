@@ -1,6 +1,6 @@
 # Learn Everything — Architecture Overview
 
-> **Audience**: Hermes Autumn Must Agent and future contributors. This is a big-picture map, not an implementation guide. The Hermes agent should make its own technical decisions as it builds.
+> **Audience**: Hermes Agent and future contributors. This is a big-picture map, not an implementation guide. The Hermes agent should make its own technical decisions as it builds.
 
 ---
 
